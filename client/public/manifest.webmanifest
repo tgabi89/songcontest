@@ -1,0 +1,10 @@
+{
+  "name": "Song Contest",
+  "short_name": "SongContest",
+  "description": "Multiplayer song recognition party game",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#120b26",
+  "theme_color": "#120b26",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
