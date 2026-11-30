@@ -114,8 +114,10 @@ export function buildRounds(
   questionType: QuestionType,
   fallback: Track[] = [],
   rand: Rng = Math.random,
+  /** Reorder to keep the same artist apart (off when the order is already planned). */
+  reorder = true,
 ): { rounds: PreparedRound[]; spares: Track[] } {
-  const ordered = spreadArtists(pool);
+  const ordered = reorder ? spreadArtists(pool) : pool;
   const rounds: PreparedRound[] = [];
   let i = 0;
   for (; i < ordered.length && rounds.length < count; i++) {

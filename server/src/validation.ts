@@ -1,14 +1,16 @@
 import { z } from 'zod';
-import { LIMITS, type GameSettings } from '../../shared/types.js';
+import { LIMITS, MIXES, type GameSettings } from '../../shared/types.js';
 
 const oneOf = <T extends readonly number[]>(values: T) =>
   z.number().refine((v) => (values as readonly number[]).includes(v), { message: `Must be one of ${values.join(', ')}` });
 
-export const sourceSchema = z.object({
-  kind: z.enum(['chart', 'playlistSearch', 'playlist', 'album', 'artist']),
-  id: z.string().trim().min(1).max(200),
-  label: z.string().trim().min(1).max(120),
-});
+export const sourceSchema = z
+  .object({
+    kind: z.enum(['mix', 'chart', 'playlistSearch', 'playlist', 'album', 'artist']),
+    id: z.string().trim().min(1).max(200),
+    label: z.string().trim().min(1).max(120),
+  })
+  .refine((s) => s.kind !== 'mix' || s.id in MIXES, { message: 'Unknown mix' });
 
 export const settingsSchema = z.object({
   sources: z.array(sourceSchema).min(1, 'Pick at least one music pack').max(LIMITS.maxSources),
@@ -19,6 +21,8 @@ export const settingsSchema = z.object({
   questionType: z.enum(['title', 'artist', 'both', 'mixed']),
   audioMode: z.enum(['host', 'players', 'both']),
   maxPlayers: z.number().int().min(1).max(LIMITS.maxPlayers),
+  englishOnly: z.boolean(),
+  difficulty: z.enum(['easy', 'mixed', 'hard']),
 });
 
 export function parseSettings(input: unknown): { ok: true; settings: GameSettings } | { ok: false; error: string } {

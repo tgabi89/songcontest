@@ -52,6 +52,7 @@ export class MockProvider implements MusicProvider {
         album: `${pick(ADJ, r)} Sessions`,
         cover: '',
         previewUrl: `/api/mock-audio/${encodeURIComponent(id)}.wav`,
+        rank: Math.round(50_000 + r() * 950_000),
       });
     }
     return tracks;

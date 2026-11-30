@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { PlayerPublic, RoundKind } from '../../../shared/types';
+import type { PlayerPublic, RoundKind, Tier } from '../../../shared/types';
 import { audio } from '../lib/audio';
 import { APP_NAME, APP_OWNER, APP_TITLE } from '../lib/brand';
 import { useAudioState, useConnected, useNow } from '../lib/hooks';
@@ -23,6 +23,14 @@ export function NoteIcon({ size = 28 }: { size?: number }) {
       <ellipse cx="35.5" cy="38.5" rx="6.5" ry="5" fill="var(--red)" stroke="currentColor" strokeWidth="2.5" />
     </svg>
   );
+}
+
+const TIER_LABEL: Record<Tier, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
+/** How well known the current song is: shown next to the song number. */
+export function DifficultyBadge({ tier }: { tier?: Tier }) {
+  if (!tier) return null;
+  return <span className={`diff-badge diff-${tier}`}>{TIER_LABEL[tier]}</span>;
 }
 
 export function Logo({ small = false }: { small?: boolean }) {

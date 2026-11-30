@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   LIMITS,
   type AudioMode,
+  type Difficulty,
   type GameSettings,
   type PlayerPublic,
   type QuestionType,
@@ -26,6 +27,12 @@ const QUESTION_TYPES: { id: QuestionType; label: string; hint: string }[] = [
   { id: 'artist', label: 'Artist', hint: "Who's singing?" },
   { id: 'both', label: 'Title + artist', hint: 'Both shown together' },
   { id: 'mixed', label: 'Mixed', hint: 'Title or artist, at random' },
+];
+
+const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
+  { id: 'easy', label: '😊 Easy', hint: 'Mostly the biggest hits' },
+  { id: 'mixed', label: '🎯 Mixed', hint: 'About half big hits, the rest a bit harder' },
+  { id: 'hard', label: '🔥 Hard', hint: 'Mostly lesser-known songs' },
 ];
 
 const AUDIO_MODES: { id: AudioMode; label: string; hint: string }[] = [
@@ -198,6 +205,23 @@ export function HostLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }
           <div className="field">
             <div className="field-label">Music</div>
             <SourcePicker sources={draft.sources} onChange={(sources) => update({ sources })} />
+            <div className="music-options">
+              <label className="switch">
+                <input type="checkbox" checked={draft.englishOnly} onChange={(e) => update({ englishOnly: e.target.checked })} />
+                <span className="switch-track" aria-hidden>
+                  <span className="switch-thumb" />
+                </span>
+                <span>
+                  <b>English songs only</b>
+                  <small className="muted">Skips songs that look like they're in another language</small>
+                </span>
+              </label>
+              <div>
+                <div className="field-label small">Difficulty</div>
+                <Segmented label="Difficulty" value={draft.difficulty} options={DIFFICULTIES} onChange={(difficulty) => update({ difficulty })} />
+                <div className="muted small">{DIFFICULTIES.find((d) => d.id === draft.difficulty)?.hint}</div>
+              </div>
+            </div>
           </div>
 
           <div className="field">

@@ -3,9 +3,14 @@
 export type QuestionType = 'title' | 'artist' | 'both' | 'mixed';
 export type RoundKind = Exclude<QuestionType, 'mixed'>;
 export type AudioMode = 'host' | 'players' | 'both';
+/** How hard the song selection should be overall. */
+export type Difficulty = 'easy' | 'mixed' | 'hard';
+/** How well known a single song is, from its popularity within its pack. */
+export type Tier = 'easy' | 'medium' | 'hard';
 
-/** A place songs can be pulled from. */
+/** A place songs can be pulled from. A "mix" is a weighted blend of several packs (see MIXES). */
 export type SourceRef =
+  | { kind: 'mix'; id: string; label: string }
   | { kind: 'chart'; id: string; label: string }
   | { kind: 'playlistSearch'; id: string; label: string }
   | { kind: 'playlist'; id: string; label: string }
@@ -25,6 +30,10 @@ export interface GameSettings {
   questionType: QuestionType;
   audioMode: AudioMode;
   maxPlayers: number;
+  /** Skip songs that are (very likely) not in English. */
+  englishOnly: boolean;
+  /** Blend of well-known and less-known songs. */
+  difficulty: Difficulty;
 }
 
 export const LIMITS = {
@@ -41,7 +50,7 @@ export const LIMITS = {
 };
 
 export const DEFAULT_SETTINGS: GameSettings = {
-  sources: [{ kind: 'chart', id: '0', label: 'Top Hits Now' }],
+  sources: [{ kind: 'mix', id: 'ages-35-50', label: 'Ages 35–50 mix' }],
   rounds: 15,
   answerSeconds: 20,
   revealSeconds: 8,
@@ -49,6 +58,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   questionType: 'title',
   audioMode: 'host',
   maxPlayers: LIMITS.maxPlayers,
+  englishOnly: true,
+  difficulty: 'mixed',
 };
 
 export type Phase = 'lobby' | 'loading' | 'countdown' | 'question' | 'reveal' | 'final';
@@ -87,6 +98,8 @@ export interface RoundPublic {
   endsAt: number;
   /** Only present once the question phase has started. */
   options?: string[];
+  /** How well known this song is (shown on the big screen). */
+  difficulty?: Tier;
   /** Only sent to clients that should play the audio. */
   previewUrl?: string;
   /** During the reveal: the next round's clip, so screens can preload it. */
@@ -186,8 +199,56 @@ export interface ServerToClientEvents {
 export interface PackPreset {
   source: SourceRef;
   emoji: string;
-  group: 'Charts' | 'Decades' | 'Themes';
+  group: 'Mixes' | 'Charts' | 'Decades' | 'Themes';
 }
+
+/**
+ * Curated playlists (large US/UK hit collections and Deezer editorial lists),
+ * with a search query to fall back on if Deezer ever removes one.
+ */
+export const CURATED_PLAYLISTS = {
+  topUsa: { id: '1313621735', label: 'Top Hits USA', fallbackQuery: 'top usa' },
+  topUk: { id: '1111142221', label: 'Top Hits UK', fallbackQuery: 'top uk' },
+  hits80s: { id: '1321696237', label: '80s', fallbackQuery: '80s hits' },
+  hits90s: { id: '1319830927', label: '90s', fallbackQuery: '90s hits' },
+  hits2000s: { id: '1318937087', label: '2000s', fallbackQuery: '2000s hits' },
+  hits2010s: { id: '8282573142', label: '2010s', fallbackQuery: '2010s hits' },
+} as const;
+
+const playlist = (p: { id: string; label: string }, emoji: string, group: PackPreset['group']): PackPreset => ({
+  source: { kind: 'playlist', id: p.id, label: p.label },
+  emoji,
+  group,
+});
+
+/** Fallback search query for a curated playlist id, if it can't be loaded. */
+export function fallbackQueryFor(playlistId: string): string | null {
+  return Object.values(CURATED_PLAYLISTS).find((p) => p.id === playlistId)?.fallbackQuery ?? null;
+}
+
+export interface MixPart {
+  source: SourceRef;
+  /** Share of the songs taken from this part (relative to the other parts). */
+  weight: number;
+}
+
+/**
+ * Weighted blends of packs. "Ages 35–50" (born ~1976–1991) leans on the songs
+ * they grew up with: mostly 90s and 2000s, plus the big 80s and 2010s hits.
+ */
+export const MIXES: Record<string, { label: string; emoji: string; description: string; parts: MixPart[] }> = {
+  'ages-35-50': {
+    label: 'Ages 35–50 mix',
+    emoji: '🎂',
+    description: '90s & 2000s hits with some 80s and 2010s',
+    parts: [
+      { source: { kind: 'playlist', id: CURATED_PLAYLISTS.hits80s.id, label: '80s hits' }, weight: 15 },
+      { source: { kind: 'playlist', id: CURATED_PLAYLISTS.hits90s.id, label: '90s hits' }, weight: 35 },
+      { source: { kind: 'playlist', id: CURATED_PLAYLISTS.hits2000s.id, label: '2000s hits' }, weight: 35 },
+      { source: { kind: 'playlist', id: CURATED_PLAYLISTS.hits2010s.id, label: '2010s hits' }, weight: 15 },
+    ],
+  },
+};
 
 const chart = (id: number, label: string, emoji: string): PackPreset => ({
   source: { kind: 'chart', id: String(id), label },
@@ -201,7 +262,9 @@ const search = (query: string, label: string, emoji: string, group: PackPreset['
 });
 
 export const PACK_PRESETS: PackPreset[] = [
-  chart(0, 'Top Hits Now', '🔥'),
+  ...Object.entries(MIXES).map(([id, m]): PackPreset => ({ source: { kind: 'mix', id, label: m.label }, emoji: m.emoji, group: 'Mixes' })),
+  playlist(CURATED_PLAYLISTS.topUsa, '🇺🇸', 'Charts'),
+  playlist(CURATED_PLAYLISTS.topUk, '🇬🇧', 'Charts'),
   chart(132, 'Pop', '🎤'),
   chart(152, 'Rock', '🎸'),
   chart(116, 'Hip-Hop & Rap', '🎧'),
@@ -210,17 +273,17 @@ export const PACK_PRESETS: PackPreset[] = [
   chart(165, 'R&B', '💜'),
   chart(85, 'Alternative', '🌀'),
   chart(464, 'Metal', '🤘'),
-  chart(197, 'Latin', '💃'),
   chart(169, 'Soul & Funk', '🕺'),
   chart(84, 'Country', '🤠'),
   chart(144, 'Reggae', '🌴'),
   chart(129, 'Jazz', '🎷'),
+  chart(197, 'Latin', '💃'),
   search('60s hits', '60s', '🌼', 'Decades'),
   search('70s hits', '70s', '🪐', 'Decades'),
-  search('80s hits', '80s', '📼', 'Decades'),
-  search('90s hits', '90s', '💿', 'Decades'),
-  search('2000s hits', '2000s', '📱', 'Decades'),
-  search('2010s hits', '2010s', '🎶', 'Decades'),
+  playlist(CURATED_PLAYLISTS.hits80s, '📼', 'Decades'),
+  playlist(CURATED_PLAYLISTS.hits90s, '💿', 'Decades'),
+  playlist(CURATED_PLAYLISTS.hits2000s, '📱', 'Decades'),
+  playlist(CURATED_PLAYLISTS.hits2010s, '🎶', 'Decades'),
   search('movie soundtrack hits', 'Movie Soundtracks', '🎬', 'Themes'),
   search('disney songs', 'Disney', '🏰', 'Themes'),
   search('tv theme songs', 'TV Themes', '📺', 'Themes'),

@@ -7,8 +7,16 @@ clip, taps the right answer, and the fastest correct answers win.
 - **Many games at once.** Every room is independent, so several groups can play at the same time.
 - **Up to 25 minutes per game by default.** Number of songs, seconds per song and the time limit (up to 90 min, or none)
   can all be changed. **Play again** keeps the same players and shows an overall ranking across games.
-- **Music from Deezer.** Free 30-second previews with no API key or account. Choose from 30 ready-made packs (charts by
-  genre, decades, themes), search Deezer, or paste any Deezer playlist, album or artist link. Packs can be mixed.
+- **Music from Deezer.** Free 30-second previews with no API key or account. New games default to the **Ages 35–50 mix**:
+  big US hits from the 90s and 2000s (35% each) plus the 80s and 2010s (15% each), the songs people born around
+  1976–1991 grew up with. You can also pick genre, decade and theme packs, Top USA/UK charts, search Deezer, or paste
+  any Deezer playlist, album or artist link. Packs can be mixed.
+- **English songs only** (on by default). Deezer doesn't record a song's language, so this uses English-focused sources
+  plus a title check that drops songs in other languages or scripts. A few famous foreign-language hits are listed by
+  name, and well-known English songs with foreign words (*Viva La Vida*, *C'est La Vie*) are kept.
+- **Easy and harder songs mixed.** Songs are rated easy, medium or hard by how popular they are within their pack.
+  *Mixed* (the default) plays about 45% easy, 35% medium and 20% hard songs. It opens with an easy one and never puts two
+  hard songs in a row. *Easy* and *Hard* shift the blend. The big screen shows each song's level.
 - **Music plays where you choose:** on the big screen (party in one room), on every phone (remote play), or both. Screens
   are clock-synced, so phones start the clip together.
 - **Multiple choice** with 4 options. Players guess the song title, the artist, both, or a random mix.
@@ -71,7 +79,9 @@ phone's network delay.
 
 | Setting | Options |
 | --- | --- |
-| Music | Any mix of up to 10 packs, searches or pasted Deezer links |
+| Music | Any mix of up to 10 packs, searches or pasted Deezer links (default: Ages 35–50 mix) |
+| English songs only | On or off (default: on) |
+| Difficulty | Easy, Mixed or Hard (default: Mixed) |
 | Length | Presets *Quick* (10 songs), *Classic* (20), *Marathon* (25 min), or 3–60 songs |
 | Seconds per song | 10, 15, 20, 25, 30 |
 | Show answer for | 5, 8, 12 seconds, or *Manual* |

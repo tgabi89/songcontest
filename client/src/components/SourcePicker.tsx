@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LIMITS, PACK_PRESETS, type PackPreset, type SourceRef } from '../../../shared/types';
+import { LIMITS, MIXES, PACK_PRESETS, type PackPreset, type SourceRef } from '../../../shared/types';
 
 interface SearchResult {
   source: SourceRef;
@@ -8,8 +8,9 @@ interface SearchResult {
 }
 
 const sameSource = (a: SourceRef, b: SourceRef) => a.kind === b.kind && a.id === b.id;
-const GROUPS: PackPreset['group'][] = ['Charts', 'Decades', 'Themes'];
+const GROUPS: PackPreset['group'][] = ['Mixes', 'Charts', 'Decades', 'Themes'];
 const KIND_ICON: Record<SourceRef['kind'], string> = {
+  mix: '🎛️',
   chart: '📈',
   playlistSearch: '🎶',
   playlist: '📃',
@@ -64,13 +65,20 @@ export function SourcePicker({ sources, onChange }: { sources: SourceRef[]; onCh
               {PACK_PRESETS.filter((p) => p.group === g).map((p) => (
                 <button
                   key={p.source.id + p.source.kind}
-                  className={`pack ${has(p.source) ? 'pack-on' : ''}`}
+                  className={`pack ${p.source.kind === 'mix' ? 'pack-mix' : ''} ${has(p.source) ? 'pack-on' : ''}`}
                   onClick={() => toggle(p.source)}
                   disabled={!has(p.source) && full}
                   aria-pressed={has(p.source)}
                 >
                   <span className="pack-emoji">{p.emoji}</span>
-                  <span>{p.source.label}</span>
+                  {p.source.kind === 'mix' ? (
+                    <span className="pack-mix-text">
+                      <span>{p.source.label}</span>
+                      <small>{MIXES[p.source.id]?.description}</small>
+                    </span>
+                  ) : (
+                    <span>{p.source.label}</span>
+                  )}
                 </button>
               ))}
             </div>

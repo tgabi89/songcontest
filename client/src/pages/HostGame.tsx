@@ -6,6 +6,7 @@ import {
   Avatar,
   CountdownNumber,
   Cover,
+  DifficultyBadge,
   Equalizer,
   KIND_PROMPT,
   Leaderboard,
@@ -70,8 +71,11 @@ export function HostGame({ view, joinUrl, onNewRoom }: { view: RoomView; joinUrl
         )}
         {view.phase === 'countdown' && view.round && (
           <div className="stage-center">
-            <div className="kicker">
-              Song {view.round.index + 1} of {view.round.total}
+            <div className="kicker-row">
+              <div className="kicker">
+                Song {view.round.index + 1} of {view.round.total}
+              </div>
+              <DifficultyBadge tier={view.round.difficulty} />
             </div>
             <h1 className="prompt">{KIND_PROMPT[view.round.kind]}</h1>
             <CountdownNumber to={view.round.startsAt} />
@@ -105,6 +109,7 @@ function HostQuestion({ view, hostPlaysAudio, onSkip }: { view: RoomView; hostPl
   return (
     <div className="question">
       <div className="question-head">
+        <DifficultyBadge tier={round.difficulty} />
         <h1 className="prompt">{KIND_PROMPT[round.kind]}</h1>
         <TimerBar startsAt={round.startsAt} endsAt={round.endsAt} />
       </div>

@@ -1,6 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
   AVATARS,
+  CURATED_PLAYLISTS,
+  MIXES,
+  fallbackQueryFor,
   LIMITS,
   PLAYER_COLORS,
   type FinalStats,
@@ -10,11 +13,14 @@ import {
   type RevealPublic,
   type RoomView,
   type RoundResult,
+  type SourceRef,
   type TrackInfo,
 } from '../../shared/types.js';
 import type { MusicProvider, Track } from './music/provider.js';
+import { isLikelyEnglish } from './music/language.js';
 import { cleanTitle } from './music/text.js';
-import { buildRound, buildRounds, mergeSources, type PreparedRound } from './questions.js';
+import { buildRound, buildRounds, type PreparedRound } from './questions.js';
+import { selectTracks, type WeightedPool } from './selection.js';
 import { scoreAnswer } from './scoring.js';
 
 export interface Player {
@@ -249,22 +255,31 @@ export class Room {
     this.current = null;
     this.changed();
 
-    const settled = await Promise.allSettled(this.settings.sources.map((s) => this.provider.getTracks(s)));
+    // Mixes expand into weighted parts; every selected pack is one share.
+    const parts = expandSources(this.settings.sources);
+    const settled = await Promise.allSettled(parts.map((p) => this.loadSource(p.source)));
     if (gen !== this.gen) return { ok: false, error: 'Cancelled' };
-    const lists = settled.filter((s): s is PromiseFulfilledResult<Track[]> => s.status === 'fulfilled').map((s) => s.value);
     const failed = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
-    const pool = mergeSources(lists);
+    const keep = (tracks: Track[]) =>
+      this.settings.englishOnly ? tracks.filter((t) => isLikelyEnglish(t.title, t.artist)) : tracks;
+    const pools: WeightedPool[] = parts
+      .map((p, i) => ({ weight: p.weight, tracks: settled[i].status === 'fulfilled' ? keep(settled[i].value) : [] }))
+      .filter((p) => p.tracks.length > 0);
+    const pool = pools.flatMap((p) => p.tracks);
 
+    // Extra wrong-answer material when the packs are small: English hits.
     let fallback: Track[] = [];
     const artists = new Set(pool.map((t) => t.artist.toLowerCase()));
     if (pool.length < this.settings.rounds + 8 || artists.size < 6) {
-      fallback = await this.provider
-        .getTracks({ kind: 'chart', id: '0', label: 'Top Hits' })
-        .catch(() => [] as Track[]);
+      const top = CURATED_PLAYLISTS.topUsa;
+      fallback = keep(await this.loadSource({ kind: 'playlist', id: top.id, label: top.label }).catch(() => [] as Track[]));
       if (gen !== this.gen) return { ok: false, error: 'Cancelled' };
     }
 
-    const { rounds, spares } = buildRounds(pool, this.settings.rounds, this.settings.questionType, fallback);
+    // Pick songs by pack weight and difficulty mix, then build the questions
+    // (wrong answers come from the same packs so they sound plausible).
+    const { selected, rest } = selectTracks(pools, this.settings.rounds, this.settings.difficulty);
+    const { rounds, spares } = buildRounds([...selected, ...rest], selected.length, this.settings.questionType, fallback, Math.random, false);
     if (rounds.length === 0) {
       this.phase = this.gameNumber > 0 ? 'final' : 'lobby';
       this.notice = failed
@@ -339,6 +354,18 @@ export class Room {
     this.gen++;
     this.closed = true;
     this.clearTimer();
+  }
+
+  /** Load a pack; curated playlists fall back to a search if Deezer removed them. */
+  private async loadSource(source: SourceRef): Promise<Track[]> {
+    const fallbackQuery = source.kind === 'playlist' ? fallbackQueryFor(source.id) : null;
+    try {
+      const tracks = await this.provider.getTracks(source);
+      if (tracks.length >= 15 || !fallbackQuery) return tracks;
+    } catch (e) {
+      if (!fallbackQuery) throw e;
+    }
+    return this.provider.getTracks({ kind: 'playlistSearch', id: fallbackQuery, label: source.label });
   }
 
   // ---------- rounds ----------
@@ -627,6 +654,7 @@ export class Room {
           index: cur.index,
           total: this.rounds.length,
           kind: this.rounds[cur.index].kind,
+          difficulty: this.rounds[cur.index].track.tier,
           startsAt: cur.startsAt,
           endsAt: cur.endsAt,
           options: showOptions ? this.rounds[cur.index].options : undefined,
@@ -688,4 +716,15 @@ export class Room {
 
 function trackInfo(t: Track): TrackInfo {
   return { title: cleanTitle(t.title), artist: t.artist, album: t.album, cover: t.cover, link: t.link };
+}
+
+/** Turn the selected packs into weighted sources; a mix counts as one share split across its parts. */
+export function expandSources(sources: SourceRef[]): { source: SourceRef; weight: number }[] {
+  return sources.flatMap((s) => {
+    if (s.kind !== 'mix') return [{ source: s, weight: 1 }];
+    const mix = MIXES[s.id];
+    if (!mix) return [];
+    const total = mix.parts.reduce((a, p) => a + p.weight, 0) || 1;
+    return mix.parts.map((p) => ({ source: p.source, weight: p.weight / total }));
+  });
 }

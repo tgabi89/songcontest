@@ -1,4 +1,4 @@
-import type { SourceRef } from '../../../shared/types.js';
+import type { SourceRef, Tier } from '../../../shared/types.js';
 
 export interface Track {
   id: string;
@@ -8,6 +8,10 @@ export interface Track {
   cover: string;
   previewUrl: string;
   link?: string;
+  /** Popularity on the catalogue (higher = better known). */
+  rank?: number;
+  /** How well known the song is within its pack, set when songs are picked. */
+  tier?: Tier;
 }
 
 export interface SearchResult {

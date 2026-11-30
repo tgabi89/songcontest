@@ -14,6 +14,7 @@ interface DzTrack {
   preview?: string;
   link?: string;
   readable?: boolean;
+  rank?: number;
   artist: DzArtist;
   album?: DzAlbum;
 }
@@ -58,6 +59,7 @@ export class DeezerProvider implements MusicProvider {
       cover: a?.cover_big || a?.cover_medium || '',
       previewUrl: t.preview,
       link: t.link,
+      rank: typeof t.rank === 'number' ? t.rank : undefined,
     };
   }
 
@@ -72,6 +74,9 @@ export class DeezerProvider implements MusicProvider {
 
   private async loadTracks(source: SourceRef): Promise<Track[]> {
     switch (source.kind) {
+      case 'mix':
+        // Mixes are expanded into their parts by the game before loading.
+        return [];
       case 'chart': {
         const list = await this.api<DzList<DzTrack>>(`/chart/${encodeURIComponent(source.id)}/tracks?limit=100`);
         let tracks = this.mapAll(list.data);

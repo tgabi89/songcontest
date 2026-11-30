@@ -1073,6 +1073,117 @@ button {
   }
 }
 
+/* ---------- music options ---------- */
+
+.music-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  align-items: start;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  background: var(--paper-2);
+  border: var(--border);
+  border-radius: 14px;
+  padding: 0.65rem 0.8rem;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch > span:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.switch b {
+  font-weight: 900;
+}
+
+.switch-track {
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: #c9cfe6;
+  border: 3px solid var(--ink);
+  position: relative;
+  transition: background 0.15s;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  transition: transform 0.15s;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--green);
+}
+
+.switch input:checked + .switch-track .switch-thumb {
+  transform: translateX(22px);
+}
+
+.switch input:focus-visible + .switch-track {
+  box-shadow: 0 0 0 4px rgba(44, 107, 255, 0.35);
+}
+
+/* ---------- difficulty badge ---------- */
+
+.kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.diff-badge {
+  display: inline-block;
+  font-family: var(--display);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.1em 0.8em;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.diff-easy {
+  background: var(--green);
+}
+
+.diff-medium {
+  background: var(--yellow);
+}
+
+.diff-hard {
+  background: var(--red);
+  color: #fff;
+}
+
+.question-head .diff-badge {
+  margin-bottom: 0.3rem;
+}
+
 /* ---------- source picker ---------- */
 
 .chips {
@@ -1197,6 +1308,22 @@ button {
 
 .pack-emoji {
   font-size: 1.2rem;
+}
+
+.pack-mix {
+  grid-column: span 2;
+}
+
+.pack-mix-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.pack-mix-text small {
+  font-weight: 700;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
 }
 
 .results {

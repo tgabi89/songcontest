@@ -5,6 +5,7 @@ import {
   ConnectionBanner,
   CountdownNumber,
   Cover,
+  DifficultyBadge,
   Equalizer,
   KIND_PROMPT,
   Logo,
@@ -145,8 +146,11 @@ function PlayerStage({ view }: { view: RoomView }) {
     case 'countdown':
       return round ? (
         <div className="stage-center">
-          <div className="kicker">
-            Song {round.index + 1} of {round.total}
+          <div className="kicker-row">
+            <div className="kicker">
+              Song {round.index + 1} of {round.total}
+            </div>
+            <DifficultyBadge tier={round.difficulty} />
           </div>
           <h2>{KIND_PROMPT[round.kind]}</h2>
           <CountdownNumber to={round.startsAt} />
