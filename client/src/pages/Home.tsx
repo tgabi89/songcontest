@@ -105,7 +105,10 @@ export function Home({ initialCode = '' }: { initialCode?: string }) {
             </button>
           </form>
           {rejoin && (
-            <button className="btn btn-ghost btn-block rejoin" onClick={() => navigate(`/play/${rejoin.code}`)}>
+            <button className="btn btn-ghost btn-block rejoin" onClick={() => {
+                audio.unlock();
+                navigate(`/play/${rejoin.code}`);
+              }}>
               ↩ Rejoin {rejoin.code} as {rejoin.name}
             </button>
           )}

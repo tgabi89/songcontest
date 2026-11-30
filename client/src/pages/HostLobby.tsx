@@ -143,7 +143,7 @@ export function HostLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }
   );
 
   return (
-    <div className="lobby">
+    <div className="lobby" onPointerDown={() => audio.unlock()}>
       <header className="topbar">
         <Logo small />
         <div className="topbar-code">

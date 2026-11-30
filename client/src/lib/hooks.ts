@@ -66,7 +66,7 @@ export function useConnected(): boolean {
 export function useAudioState() {
   return useSyncExternalStore(
     (fn) => audio.subscribe(fn),
-    () => `${audio.muted}|${audio.blocked}|${audio.unlocked}`,
+    () => `${audio.muted}|${audio.blocked}|${audio.failed}|${audio.unlocked}`,
   );
 }
 
@@ -77,16 +77,23 @@ export function useAudioState() {
 export function useRoundAudio(view: RoomView | null) {
   const url = view?.round?.previewUrl;
   const startsAt = view?.round?.startsAt;
+  const index = view?.round?.index;
+  const preloadUrl = view?.round?.preloadUrl;
   const phase = view?.phase;
   // True from the countdown until answers close; staying true across the
   // countdown → question switch means the clip is scheduled exactly once.
+  // A fresh link from the server (after a playback problem) re-runs it.
   const active = phase === 'countdown' || phase === 'question';
   useEffect(() => {
-    if (url && startsAt !== undefined && active) audio.playAt(url, startsAt);
-  }, [url, startsAt, active]);
+    if (url && startsAt !== undefined && index !== undefined && active) audio.playAt(url, startsAt, index);
+  }, [url, startsAt, index, active]);
   useEffect(() => {
     if (!active) audio.stop(phase === 'reveal' ? 1200 : 0);
   }, [active, phase]);
+  // While the answer is shown, start downloading the next song.
+  useEffect(() => {
+    if (phase === 'reveal' && preloadUrl) audio.preload(preloadUrl);
+  }, [phase, preloadUrl]);
 }
 
 /** Keep the phone screen awake while in a game (where supported). */

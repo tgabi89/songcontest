@@ -38,6 +38,13 @@ class RateLimiter {
   }
 }
 
+/** Short browser description for log lines, e.g. "iPhone Safari". */
+export function browserOf(ua: string): string {
+  const device = /iPad/.test(ua) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'other';
+  const browser = /SamsungBrowser/.test(ua) ? 'Samsung' : /Edg\//.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'other';
+  return `${device} ${browser}`;
+}
+
 export interface AppOptions {
   provider: MusicProvider;
   clientDir?: string;
@@ -152,6 +159,7 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: IO; rooms: 
   // ---------- sockets ----------
 
   const createLimiter = new RateLimiter(10, 60_000);
+  const reportLimiter = new RateLimiter(30, 60_000);
   // Generous: at a party every phone on the same Wi-Fi shares one public IP.
   const joinLimiter = new RateLimiter(300, 60_000);
 
@@ -330,6 +338,30 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: IO; rooms: 
         socket.data.role = undefined;
         socket.data.playerId = undefined;
       }
+    });
+
+    // ---- audio troubleshooting ----
+
+    const audioLog = (msg: string) => {
+      const { code, role } = socket.data;
+      console.log(`[audio] room=${code ?? '-'} ${role ?? '-'} ${msg} | ${browserOf(String(socket.handshake.headers['user-agent'] ?? ''))}`);
+    };
+
+    socket.on('audio:report', (p) => {
+      if (!socket.data.code || !reportLimiter.allow(socket.id)) return;
+      const kind = String(p?.kind ?? '').replace(/[^\w:-]/g, '').slice(0, 40);
+      const detail = String(p?.detail ?? '').replace(/[\r\n]/g, ' ').slice(0, 160);
+      audioLog(`round=${Number(p?.round) + 1} ${kind}${detail ? ` (${detail})` : ''}`);
+    });
+
+    socket.on('audio:refresh', async (p, ack) => {
+      ack = safeAck(ack);
+      const room = socket.data.code ? rooms.get(socket.data.code) : undefined;
+      if (!room) return ack({ ok: false, error: 'You are not in a game' });
+      const round = Number(p?.round);
+      const res = await room.refreshPreview(round);
+      if (res.ok && res.refreshed) audioLog(`round=${round + 1} fresh clip link sent to everyone`);
+      ack(res.ok ? { ok: true } : res);
     });
 
     socket.on('disconnect', () => leaveCurrent(socket));

@@ -141,6 +141,10 @@ npm run typecheck
 
 - Deezer preview links expire after a while, so the server fetches a fresh link for each song just before its round. If
   a clip can't be played, it is replaced with a spare song.
+- Playback heals itself. Each screen checks twice a second that the clip is really playing: it resumes a clip that
+  got paused, reloads one that failed to load, and asks the server for a fresh Deezer link if the link is broken. The
+  next song also starts downloading while the answer is shown. Screens report playback problems to the server log as
+  lines starting with `[audio]` (for example `round=3 fix-1 (broken; network …) | iPhone Safari`).
 - Browsers only allow audio after a tap. Joining (on phones) and *Start game* (on the host) count as that tap. If a
   browser still blocks sound, for example after a page refresh, a **Tap to turn on sound** button appears.
 - The server calls Deezer's API, so deploy it in a region where Deezer is available. If a pack comes back empty, the

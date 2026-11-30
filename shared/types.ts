@@ -89,6 +89,8 @@ export interface RoundPublic {
   options?: string[];
   /** Only sent to clients that should play the audio. */
   previewUrl?: string;
+  /** During the reveal: the next round's clip, so screens can preload it. */
+  preloadUrl?: string;
   answeredCount: number;
   eligibleCount: number;
 }
@@ -165,6 +167,10 @@ export interface ClientToServerEvents {
   'player:resume': (p: { code: string; playerId: string; token: string }, ack: Ack) => void;
   'player:answer': (p: { round: number; choice: number }, ack: Ack) => void;
   'player:leave': () => void;
+  /** A screen could not play the clip: ask the server for a fresh link. */
+  'audio:refresh': (p: { round: number }, ack: Ack) => void;
+  /** Playback problem report, logged on the server for troubleshooting. */
+  'audio:report': (p: { round: number; kind: string; detail?: string }) => void;
   'time:sync': (p: { rtt: number | null }, ack: (serverNow: number) => void) => void;
 }
 

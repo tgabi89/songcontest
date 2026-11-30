@@ -120,10 +120,10 @@ export class DeezerProvider implements MusicProvider {
     return dedupe(list.map((t) => this.mapTrack(t, album)).filter((t): t is Track => t !== null));
   }
 
-  async getFreshPreview(track: Track): Promise<string | null> {
+  async getFreshPreview(track: Track, force = false): Promise<string | null> {
     // Deezer preview links are signed and expire. Reuse one only if it has
     // a few minutes left, otherwise ask the API for a new one.
-    if (expiresInMs(track.previewUrl) > 3 * 60_000) return track.previewUrl;
+    if (!force && expiresInMs(track.previewUrl) > 3 * 60_000) return track.previewUrl;
     try {
       const t = await this.api<DzTrack>(`/track/${encodeURIComponent(track.id)}`);
       if (!t.preview || t.readable === false) return null;

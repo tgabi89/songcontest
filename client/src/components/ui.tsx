@@ -158,14 +158,17 @@ export function TimerSoundToggle() {
   );
 }
 
-/** Shown when the browser refused to autoplay; one tap fixes it. */
+/**
+ * Shown when the browser refused to autoplay, or when automatic recovery
+ * could not get the clip playing. One tap retries (and unlocks sound).
+ */
 export function SoundBlockedOverlay() {
   useAudioState();
-  if (!audio.blocked) return null;
+  if (!audio.blocked && !audio.failed) return null;
   return (
-    <button className="sound-blocked" onClick={() => audio.unlock()}>
+    <button className="sound-blocked" onClick={() => audio.retryFromTap()}>
       <span className="sound-blocked-icon">🔈</span>
-      Tap to turn on sound
+      {audio.blocked ? 'Tap to turn on sound' : 'No sound? Tap to retry'}
     </button>
   );
 }

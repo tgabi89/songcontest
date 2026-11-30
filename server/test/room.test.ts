@@ -228,3 +228,48 @@ describe('Room', () => {
     expect(room.notice).toMatch(/network down/);
   });
 });
+
+describe('Room audio recovery', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('sends everyone a fresh clip link when a screen reports a broken one', async () => {
+    const { room, join, events } = setup();
+    join('Ann');
+    await room.start();
+    const before = room.views().host.round!.previewUrl!;
+    events.change.mockClear();
+
+    const res = await room.refreshPreview(0);
+    expect(res).toEqual({ ok: true, refreshed: true });
+    const after = room.views().host.round!.previewUrl!;
+    expect(after).not.toBe(before);
+    expect(after.split('?')[0]).toBe(before.split('?')[0]);
+    expect(events.change).toHaveBeenCalled();
+
+    // 35 phones asking at once (or again within a few seconds) cause one refresh only.
+    const many = await Promise.all([room.refreshPreview(0), room.refreshPreview(0)]);
+    expect(many.every((r) => r.ok && !r.refreshed)).toBe(true);
+    // Asking about another round does nothing.
+    expect((await room.refreshPreview(3)).ok).toBe(false);
+  });
+
+  it('shares the next clip during the reveal so screens can preload it', async () => {
+    const { room, join } = setup();
+    const a = join('Ann');
+    await room.start();
+    await vi.advanceTimersByTimeAsync(LIMITS.firstCountdownMs);
+    expect(room.views().host.round!.preloadUrl).toBeUndefined();
+    room.answer(a.id, 0, 0, 0);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(room.phase).toBe('reveal');
+    const v = room.views();
+    const preload = v.host.round!.preloadUrl;
+    expect(preload).toBeTruthy();
+    // Default audio mode is "host": phones don't get it.
+    expect(v.players.get(a.id)!.round!.preloadUrl).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(room.phase).toBe('countdown');
+    expect(room.views().host.round!.previewUrl).toBe(preload);
+  });
+});

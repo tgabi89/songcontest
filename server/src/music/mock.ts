@@ -57,8 +57,9 @@ export class MockProvider implements MusicProvider {
     return tracks;
   }
 
-  async getFreshPreview(track: Track): Promise<string | null> {
-    return track.previewUrl;
+  async getFreshPreview(track: Track, force = false): Promise<string | null> {
+    // A forced refresh returns a new link, like Deezer does.
+    return force ? `${track.previewUrl.split('?')[0]}?r=${Date.now()}` : track.previewUrl;
   }
 
   async search(query: string): Promise<SearchResult[]> {

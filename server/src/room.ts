@@ -97,6 +97,10 @@ export class Room {
   private scoresCommitted = true;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private previews = new Map<string, Promise<string | null>>();
+  /** The next round's clip once it has been fetched, for preloading during the reveal. */
+  private nextPreview: { index: number; url: string } | null = null;
+  private refreshing: Promise<void> | null = null;
+  private lastRefreshAt = 0;
   private banned = new Set<string>();
   /** Bumped whenever the game is restarted/ended so stale async work stops. */
   private gen = 0;
@@ -275,6 +279,7 @@ export class Room {
     this.rounds = rounds;
     this.spares = spares;
     this.previews.clear();
+    this.nextPreview = null;
     this.notice = rounds.length < this.settings.rounds
       ? `Only ${rounds.length} songs were available, so this game has ${rounds.length} rounds.`
       : failed
@@ -354,7 +359,10 @@ export class Room {
 
   private prefetch(index: number) {
     const r = this.rounds[index];
-    if (r) void this.previewFor(r.track);
+    if (!r) return;
+    void this.previewFor(r.track).then((url) => {
+      if (url && this.rounds[index]?.track.id === r.track.id) this.nextPreview = { index, url };
+    });
   }
 
   /** Resolve a playable clip for a round, swapping in spare songs if needed. */
@@ -426,6 +434,37 @@ export class Room {
     this.changed();
     this.prefetch(this.roundIndex + 1);
     this.timer = setTimeout(() => this.closeQuestion(), Math.max(0, this.current.endsAt - Date.now()) + GRACE_MS);
+  }
+
+  /**
+   * A screen could not play the current clip (expired or broken link): fetch a
+   * fresh link and send it to everyone. Requests from many screens at once are
+   * merged, and repeated requests within a few seconds are ignored.
+   */
+  async refreshPreview(round: number): Promise<Result<{ refreshed: boolean }>> {
+    const cur = this.current;
+    if (!cur || cur.index !== round || (this.phase !== 'countdown' && this.phase !== 'question')) {
+      return { ok: false, error: 'This song is not playing' };
+    }
+    if (this.refreshing) {
+      await this.refreshing;
+      return { ok: true, refreshed: false };
+    }
+    if (Date.now() - this.lastRefreshAt < 4000) return { ok: true, refreshed: false };
+    this.lastRefreshAt = Date.now();
+    let refreshed = false;
+    this.refreshing = (async () => {
+      const url = await this.provider.getFreshPreview(this.rounds[cur.index].track, true).catch(() => null);
+      if (url && this.current === cur && url !== cur.previewUrl) {
+        cur.previewUrl = url;
+        refreshed = true;
+        this.changed();
+      }
+    })().finally(() => {
+      this.refreshing = null;
+    });
+    await this.refreshing;
+    return { ok: true, refreshed };
   }
 
   answer(playerId: string, round: number, choice: number, rtt: number | null): Result {
@@ -596,6 +635,9 @@ export class Room {
         }
       : null;
     const mode = this.settings.audioMode;
+    const next = this.nextPreview;
+    const preloadUrl =
+      this.phase === 'reveal' && cur && next && next.index === cur.index + 1 && this.rounds[next.index] ? next.url : undefined;
     const base = {
       code: this.code,
       phase: this.phase,
@@ -608,20 +650,18 @@ export class Room {
       final: this.phase === 'final' ? this.final : null,
       serverNow: Date.now(),
     };
-    const audioFor = (host: boolean) =>
-      cur && (host ? mode === 'host' || mode === 'both' : mode === 'players' || mode === 'both')
-        ? cur.previewUrl
-        : undefined;
+    const plays = (host: boolean) => (host ? mode === 'host' || mode === 'both' : mode === 'players' || mode === 'both');
+    const audioFor = (host: boolean) => (cur && plays(host) ? cur.previewUrl : undefined);
 
     const host: RoomView = {
       ...base,
       role: 'host',
-      round: baseRound && { ...baseRound, previewUrl: audioFor(true) },
+      round: baseRound && { ...baseRound, previewUrl: audioFor(true), preloadUrl: plays(true) ? preloadUrl : undefined },
       me: null,
       notice: this.notice,
     };
 
-    const playerRound = baseRound && { ...baseRound, previewUrl: audioFor(false) };
+    const playerRound = baseRound && { ...baseRound, previewUrl: audioFor(false), preloadUrl: plays(false) ? preloadUrl : undefined };
     const ranks = new Map<string, number>();
     players.forEach((p, i) => {
       const prev = players[i - 1];
