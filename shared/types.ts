@@ -8,9 +8,8 @@ export type Difficulty = 'easy' | 'mixed' | 'hard';
 /** How well known a single song is, from its popularity within its pack. */
 export type Tier = 'easy' | 'medium' | 'hard';
 
-/** A place songs can be pulled from. A "mix" is a weighted blend of several packs (see MIXES). */
+/** A place songs can be pulled from. */
 export type SourceRef =
-  | { kind: 'mix'; id: string; label: string }
   | { kind: 'chart'; id: string; label: string }
   | { kind: 'playlistSearch'; id: string; label: string }
   | { kind: 'playlist'; id: string; label: string }
@@ -50,7 +49,8 @@ export const LIMITS = {
 };
 
 export const DEFAULT_SETTINGS: GameSettings = {
-  sources: [{ kind: 'mix', id: 'ages-35-50', label: 'Ages 35–50 mix' }],
+  // Deezer's Top USA chart (CURATED_PLAYLISTS.topUsa): English hits, the same wherever the server runs.
+  sources: [{ kind: 'playlist', id: '1313621735', label: 'Top Hits USA' }],
   rounds: 15,
   answerSeconds: 20,
   revealSeconds: 8,
@@ -199,7 +199,7 @@ export interface ServerToClientEvents {
 export interface PackPreset {
   source: SourceRef;
   emoji: string;
-  group: 'Mixes' | 'Charts' | 'Decades' | 'Themes';
+  group: 'Charts' | 'Decades' | 'Themes';
 }
 
 /**
@@ -226,30 +226,6 @@ export function fallbackQueryFor(playlistId: string): string | null {
   return Object.values(CURATED_PLAYLISTS).find((p) => p.id === playlistId)?.fallbackQuery ?? null;
 }
 
-export interface MixPart {
-  source: SourceRef;
-  /** Share of the songs taken from this part (relative to the other parts). */
-  weight: number;
-}
-
-/**
- * Weighted blends of packs. "Ages 35–50" (born ~1976–1991) leans on the songs
- * they grew up with: mostly 90s and 2000s, plus the big 80s and 2010s hits.
- */
-export const MIXES: Record<string, { label: string; emoji: string; description: string; parts: MixPart[] }> = {
-  'ages-35-50': {
-    label: 'Ages 35–50 mix',
-    emoji: '🎂',
-    description: '90s & 2000s hits with some 80s and 2010s',
-    parts: [
-      { source: { kind: 'playlist', id: CURATED_PLAYLISTS.hits80s.id, label: '80s hits' }, weight: 15 },
-      { source: { kind: 'playlist', id: CURATED_PLAYLISTS.hits90s.id, label: '90s hits' }, weight: 35 },
-      { source: { kind: 'playlist', id: CURATED_PLAYLISTS.hits2000s.id, label: '2000s hits' }, weight: 35 },
-      { source: { kind: 'playlist', id: CURATED_PLAYLISTS.hits2010s.id, label: '2010s hits' }, weight: 15 },
-    ],
-  },
-};
-
 const chart = (id: number, label: string, emoji: string): PackPreset => ({
   source: { kind: 'chart', id: String(id), label },
   emoji,
@@ -262,7 +238,6 @@ const search = (query: string, label: string, emoji: string, group: PackPreset['
 });
 
 export const PACK_PRESETS: PackPreset[] = [
-  ...Object.entries(MIXES).map(([id, m]): PackPreset => ({ source: { kind: 'mix', id, label: m.label }, emoji: m.emoji, group: 'Mixes' })),
   playlist(CURATED_PLAYLISTS.topUsa, '🇺🇸', 'Charts'),
   playlist(CURATED_PLAYLISTS.topUk, '🇬🇧', 'Charts'),
   chart(132, 'Pop', '🎤'),

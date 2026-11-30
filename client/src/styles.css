@@ -1310,22 +1310,6 @@ button {
   font-size: 1.2rem;
 }
 
-.pack-mix {
-  grid-column: span 2;
-}
-
-.pack-mix-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.pack-mix-text small {
-  font-weight: 700;
-  color: var(--ink-soft);
-  font-size: 0.8rem;
-}
-
 .results {
   list-style: none;
   padding: 0;

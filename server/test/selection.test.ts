@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../src/music/provider.js';
 import { apportion, assignTiers, orderByDifficulty, selectTracks } from '../src/selection.js';
-import { expandSources } from '../src/room.js';
-import { DEFAULT_SETTINGS, MIXES } from '../../shared/types.js';
 
 let n = 0;
 const pool = (name: string, size: number): Track[] =>
@@ -31,15 +29,13 @@ describe('song selection', () => {
     expect(apportion(10, [1, 1, 1]).reduce((a, b) => a + b)).toBe(10);
   });
 
-  it('follows the Ages 35–50 decade weights and the mixed difficulty blend', () => {
-    const parts = expandSources(DEFAULT_SETTINGS.sources);
-    expect(parts.map((p) => Math.round(p.weight * 100))).toEqual([15, 35, 35, 15]);
+  it('takes an equal share from each pack and follows the mixed difficulty blend', () => {
     const names = ['80s', '90s', '00s', '10s'];
-    const pools = parts.map((p, i) => ({ weight: p.weight, tracks: pool(names[i], 120) }));
+    const pools = names.map((name) => ({ weight: 1, tracks: pool(name, 120) }));
     const { selected, rest } = selectTracks(pools, 20, 'mixed');
     expect(selected).toHaveLength(20);
-    const byEra = names.map((e) => selected.filter((t) => t.title.startsWith(e)).length);
-    expect(byEra).toEqual([3, 7, 7, 3]);
+    const byPack = names.map((e) => selected.filter((t) => t.title.startsWith(e)).length);
+    expect(byPack).toEqual([5, 5, 5, 5]);
     const byTier = ['easy', 'medium', 'hard'].map((t) => selected.filter((s) => s.tier === t).length);
     expect(byTier).toEqual([9, 7, 4]);
     expect(rest.length).toBe(480 - 20);
@@ -75,9 +71,5 @@ describe('song selection', () => {
     const ordered = orderByDifficulty([t('hard', 1), t('hard', 2), t('medium', 3), t('easy', 4), t('easy', 5)]);
     expect(ordered[0].tier).toBe('easy');
     expect(ordered.map((x) => x.tier).join(',')).not.toContain('hard,hard');
-  });
-
-  it('every mix refers to real packs', () => {
-    for (const mix of Object.values(MIXES)) expect(mix.parts.every((p) => p.source.kind === 'playlist')).toBe(true);
   });
 });

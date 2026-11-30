@@ -7,10 +7,9 @@ clip, taps the right answer, and the fastest correct answers win.
 - **Many games at once.** Every room is independent, so several groups can play at the same time.
 - **Up to 25 minutes per game by default.** Number of songs, seconds per song and the time limit (up to 90 min, or none)
   can all be changed. **Play again** keeps the same players and shows an overall ranking across games.
-- **Music from Deezer.** Free 30-second previews with no API key or account. New games default to the **Ages 35–50 mix**:
-  big US hits from the 90s and 2000s (35% each) plus the 80s and 2010s (15% each), the songs people born around
-  1976–1991 grew up with. You can also pick genre, decade and theme packs, Top USA/UK charts, search Deezer, or paste
-  any Deezer playlist, album or artist link. Packs can be mixed.
+- **Music from Deezer.** Free 30-second previews with no API key or account. Choose from 30 ready-made packs: Top USA
+  and Top UK charts, genres, decades (curated 80s, 90s, 2000s and 2010s hit playlists) and themes. You can also search
+  Deezer or paste any Deezer playlist, album or artist link. Packs can be mixed, each getting an equal share of songs.
 - **English songs only** (on by default). Deezer doesn't record a song's language, so this uses English-focused sources
   plus a title check that drops songs in other languages or scripts. A few famous foreign-language hits are listed by
   name, and well-known English songs with foreign words (*Viva La Vida*, *C'est La Vie*) are kept.
@@ -79,7 +78,7 @@ phone's network delay.
 
 | Setting | Options |
 | --- | --- |
-| Music | Any mix of up to 10 packs, searches or pasted Deezer links (default: Ages 35–50 mix) |
+| Music | Any mix of up to 10 packs, searches or pasted Deezer links (default: Top Hits USA) |
 | English songs only | On or off (default: on) |
 | Difficulty | Easy, Mixed or Hard (default: Mixed) |
 | Length | Presets *Quick* (10 songs), *Classic* (20), *Marathon* (25 min), or 3–60 songs |

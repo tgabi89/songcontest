@@ -2,7 +2,6 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import {
   AVATARS,
   CURATED_PLAYLISTS,
-  MIXES,
   fallbackQueryFor,
   LIMITS,
   PLAYER_COLORS,
@@ -255,8 +254,8 @@ export class Room {
     this.current = null;
     this.changed();
 
-    // Mixes expand into weighted parts; every selected pack is one share.
-    const parts = expandSources(this.settings.sources);
+    // Every selected pack gets an equal share of the songs.
+    const parts = this.settings.sources.map((source) => ({ source, weight: 1 }));
     const settled = await Promise.allSettled(parts.map((p) => this.loadSource(p.source)));
     if (gen !== this.gen) return { ok: false, error: 'Cancelled' };
     const failed = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
@@ -716,15 +715,4 @@ export class Room {
 
 function trackInfo(t: Track): TrackInfo {
   return { title: cleanTitle(t.title), artist: t.artist, album: t.album, cover: t.cover, link: t.link };
-}
-
-/** Turn the selected packs into weighted sources; a mix counts as one share split across its parts. */
-export function expandSources(sources: SourceRef[]): { source: SourceRef; weight: number }[] {
-  return sources.flatMap((s) => {
-    if (s.kind !== 'mix') return [{ source: s, weight: 1 }];
-    const mix = MIXES[s.id];
-    if (!mix) return [];
-    const total = mix.parts.reduce((a, p) => a + p.weight, 0) || 1;
-    return mix.parts.map((p) => ({ source: p.source, weight: p.weight / total }));
-  });
 }

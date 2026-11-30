@@ -74,9 +74,6 @@ export class DeezerProvider implements MusicProvider {
 
   private async loadTracks(source: SourceRef): Promise<Track[]> {
     switch (source.kind) {
-      case 'mix':
-        // Mixes are expanded into their parts by the game before loading.
-        return [];
       case 'chart': {
         const list = await this.api<DzList<DzTrack>>(`/chart/${encodeURIComponent(source.id)}/tracks?limit=100`);
         let tracks = this.mapAll(list.data);
