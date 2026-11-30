@@ -1,3 +1,4 @@
+import { sfx } from './sfx';
 import { serverNow } from './socket';
 import { store } from './storage';
 
@@ -63,6 +64,7 @@ class AudioController {
 
   /** Call from a click/tap handler; harmless to call often. */
   unlock() {
+    sfx.unlock();
     if (this.unlocked && !this.blocked) return;
     const el = this.audio();
     const done = () => {
@@ -190,3 +192,5 @@ class AudioController {
 }
 
 export const audio = new AudioController();
+// One mute button silences music and sound effects alike.
+sfx.isMuted = () => audio.muted;

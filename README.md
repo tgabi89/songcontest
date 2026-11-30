@@ -12,6 +12,9 @@ clip, taps the right answer, and the fastest correct answers win.
 - **Music plays where you choose:** on the big screen (party in one room), on every phone (remote play), or both. Screens
   are clock-synced, so phones start the clip together.
 - **Multiple choice** with 4 options. Players guess the song title, the artist, both, or a random mix.
+- **Timer sounds:** three countdown beeps and a "go" as the clip starts, ticks over the last 5 seconds, and a game-show
+  buzzer when time runs out (or a chime if everyone answered early). They are synthesized in the browser, play on the
+  same screens as the music, and can be switched off per device with the 🔔 button.
 - **Built for phones:** large tap targets, vibration feedback, the screen stays awake during a game, and players who drop
   off (locked screen, Wi-Fi switch) reconnect automatically and keep their score. The host can refresh too.
 

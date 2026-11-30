@@ -9,7 +9,7 @@ import {
 } from '../../../shared/types';
 import { QR } from '../components/QR';
 import { SourcePicker } from '../components/SourcePicker';
-import { Avatar, Logo } from '../components/ui';
+import { Avatar, Logo, TimerSoundToggle } from '../components/ui';
 import { audio } from '../lib/audio';
 import { request } from '../lib/socket';
 
@@ -149,6 +149,7 @@ export function HostLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }
         <div className="topbar-code">
           Code <b>{view.code}</b>
         </div>
+        <TimerSoundToggle />
       </header>
 
       <div className="lobby-grid">

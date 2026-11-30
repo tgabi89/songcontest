@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RoomView } from '../../../shared/types';
 import { ConnectionBanner, Logo, SoundBlockedOverlay } from '../components/ui';
-import { useRoomView, useRoundAudio } from '../lib/hooks';
+import { useRoomView, useRoundAudio, useTimerSounds } from '../lib/hooks';
 import { navigate } from '../lib/router';
 import { request, socket } from '../lib/socket';
 import { store, type HostSession } from '../lib/storage';
@@ -66,7 +66,9 @@ export function Host() {
       .catch(() => {});
   }, []);
 
-  useRoundAudio(view?.role === 'host' ? view : null);
+  const hostView = view?.role === 'host' ? view : null;
+  useRoundAudio(hostView);
+  useTimerSounds(hostView, !!hostView && hostView.settings.audioMode !== 'players');
 
   const newRoom = async () => {
     await request((s) => s.emitWithAck('host:close'));
