@@ -152,7 +152,8 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: IO; rooms: 
   // ---------- sockets ----------
 
   const createLimiter = new RateLimiter(10, 60_000);
-  const joinLimiter = new RateLimiter(60, 60_000);
+  // Generous: at a party every phone on the same Wi-Fi shares one public IP.
+  const joinLimiter = new RateLimiter(300, 60_000);
 
   const ipOf = (s: AppSocket) =>
     String(s.handshake.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || s.handshake.address;
@@ -202,6 +203,10 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: IO; rooms: 
       ack = safeAck(ack);
       const room = rooms.get(p?.code);
       if (!room || room.hostToken !== p?.hostToken) return ack({ ok: false, error: 'Game not found' });
+      if (socket.data.code === room.code && socket.data.role === 'host') {
+        ack({ ok: true });
+        return broadcast(room);
+      }
       leaveCurrent(socket);
       socket.data.code = room.code;
       socket.data.role = 'host';
@@ -294,6 +299,10 @@ export function createApp(opts: AppOptions): { http: HttpServer; io: IO; rooms: 
       if (!room) return ack({ ok: false, error: 'That game has ended' });
       const res = room.resumePlayer(String(p?.playerId ?? ''), String(p?.token ?? ''));
       if (!res.ok) return ack(res);
+      if (socket.data.code === room.code && socket.data.playerId === res.player.id) {
+        ack({ ok: true });
+        return broadcast(room);
+      }
       leaveCurrent(socket);
       socket.data.code = room.code;
       socket.data.role = 'player';
