@@ -107,7 +107,7 @@ function HostQuestion({ view, hostPlaysAudio, onSkip }: { view: RoomView; hostPl
       </div>
       <div className="now-playing">
         <div className="vinyl spinning" aria-hidden>
-          <span />
+          <span className="vinyl-label" />
         </div>
         <Equalizer />
         {!hostPlaysAudio && <span className="muted">Playing on phones</span>}
@@ -215,7 +215,7 @@ function HostFinal({
   useEffect(() => {
     if (top.length === 0) return;
     const end = Date.now() + 2500;
-    const colors = ['#ff3d7f', '#7c4dff', '#ffc93c', '#2ee59d'];
+    const colors = ['#ef3b36', '#2c6bff', '#ffc61a', '#19c37d'];
     let frame = 0;
     const tick = () => {
       confetti({ particleCount: 6, angle: 60, spread: 70, origin: { x: 0, y: 0.7 }, colors });
