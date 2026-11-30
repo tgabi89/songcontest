@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { PlayerPublic, RoundKind } from '../../../shared/types';
 import { audio } from '../lib/audio';
 import { APP_NAME, APP_OWNER, APP_TITLE } from '../lib/brand';
 import { useAudioState, useConnected, useNow } from '../lib/hooks';
+import { sfx } from '../lib/sfx';
 
 export const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -139,6 +140,20 @@ export function SoundToggle() {
       title={audio.muted ? 'Unmute' : 'Mute'}
     >
       {audio.muted ? '🔇' : '🔊'}
+    </button>
+  );
+}
+
+/** Per-device switch for the countdown/tick/buzzer sounds. */
+export function TimerSoundToggle() {
+  const on = useSyncExternalStore(
+    (fn) => sfx.subscribe(fn),
+    () => sfx.enabled,
+  );
+  const label = on ? 'Timer sounds on (tap to turn off)' : 'Timer sounds off (tap to turn on)';
+  return (
+    <button className="icon-btn" onClick={() => sfx.setEnabled(!on)} aria-label={label} title={label} aria-pressed={on}>
+      {on ? '🔔' : '🔕'}
     </button>
   );
 }

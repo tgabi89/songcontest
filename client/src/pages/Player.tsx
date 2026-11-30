@@ -11,11 +11,12 @@ import {
   OPTION_LETTERS,
   SoundBlockedOverlay,
   SoundToggle,
+  TimerSoundToggle,
   TimerBar,
   rankSuffix,
 } from '../components/ui';
 import { audio } from '../lib/audio';
-import { clearRoomView, useRoomView, useRoundAudio, useWakeLock } from '../lib/hooks';
+import { clearRoomView, useRoomView, useRoundAudio, useTimerSounds, useWakeLock } from '../lib/hooks';
 import { navigate } from '../lib/router';
 import { request, socket } from '../lib/socket';
 import { store, type PlayerSession } from '../lib/storage';
@@ -65,6 +66,7 @@ export function Player({ code }: { code: string }) {
 
   const phonePlays = !!view && view.settings.audioMode !== 'host';
   useRoundAudio(status === 'ok' && phonePlays ? view : null);
+  useTimerSounds(view, status === 'ok' && phonePlays);
   useWakeLock(status === 'ok');
 
   if (status === 'gone' || status === 'kicked' || status === 'closed') {
@@ -116,6 +118,7 @@ export function Player({ code }: { code: string }) {
           {(me?.score ?? 0).toLocaleString()}
           <small>pts</small>
         </div>
+        {phonePlays && <TimerSoundToggle />}
         {phonePlays && <SoundToggle />}
       </header>
       <main className="player-main">

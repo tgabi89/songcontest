@@ -1,7 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { RoomView } from '../../../shared/types';
 import { audio } from './audio';
+import { sfx } from './sfx';
 import { serverNow, socket } from './socket';
+import { roundCues, upcomingCues } from './timerCues';
 
 // Room state lives in a module-level store so it survives page switches
 // (e.g. the join form handing over to the play screen).
@@ -112,4 +114,45 @@ export function useWakeLock(active: boolean) {
       void lock?.release().catch(() => {});
     };
   }, [active]);
+}
+
+/**
+ * Timer sounds for this device: countdown beeps, the "go" as the clip starts,
+ * ticks over the last seconds, and a buzzer when time runs out (or a chime
+ * if everyone answered early). Scheduled on the server clock.
+ */
+export function useTimerSounds(view: RoomView | null, active: boolean) {
+  const round = view?.round;
+  const phase = view?.phase;
+  const index = round?.index;
+  const startsAt = round?.startsAt;
+  const endsAt = round?.endsAt;
+  // Stays true across countdown → question, so a round is scheduled once.
+  const live = active && (phase === 'countdown' || phase === 'question');
+  const fired = useRef(new Set<string>());
+  const timeUpRound = useRef(-1);
+  const prevPhase = useRef(phase);
+
+  useEffect(() => {
+    if (!live || index === undefined || startsAt === undefined || endsAt === undefined) return;
+    const now = serverNow();
+    const timers = upcomingCues(roundCues(startsAt, endsAt), now).map((c) => {
+      const key = `${index}:${c.at}:${c.cue}`;
+      return setTimeout(() => {
+        if (fired.current.has(key)) return;
+        fired.current.add(key);
+        if (c.cue === 'timeUp') timeUpRound.current = index;
+        sfx.play(c.cue);
+      }, Math.max(0, c.at - now));
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [live, index, startsAt, endsAt]);
+
+  useEffect(() => {
+    const was = prevPhase.current;
+    prevPhase.current = phase;
+    if (!active || phase !== 'reveal' || was !== 'question' || index === undefined) return;
+    // The answer was revealed before the buzzer: everyone was in (or the host skipped).
+    if (timeUpRound.current !== index) sfx.play('roundEnd');
+  }, [phase, active, index]);
 }

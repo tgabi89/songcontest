@@ -12,9 +12,11 @@ import {
   Logo,
   OPTION_LETTERS,
   SoundToggle,
+  TimerSoundToggle,
   TimerBar,
   formatDuration,
 } from '../components/ui';
+import { audio } from '../lib/audio';
 import { useNow } from '../lib/hooks';
 import { request } from '../lib/socket';
 
@@ -28,7 +30,7 @@ export function HostGame({ view, joinUrl, onNewRoom }: { view: RoomView; joinUrl
   };
 
   return (
-    <div className={`host-game phase-${view.phase}`}>
+    <div className={`host-game phase-${view.phase}`} onPointerDown={() => hostPlaysAudio && audio.unlock()}>
       <header className="topbar">
         <Logo small />
         {view.round && view.phase !== 'final' && (
@@ -41,6 +43,7 @@ export function HostGame({ view, joinUrl, onNewRoom }: { view: RoomView; joinUrl
           Join: <b>{joinUrl.replace(/^https?:\/\//, '').replace(/\/join\/.*/, '')}</b> · code <b className="code-inline">{view.code}</b>
         </div>
         <div className="topbar-actions">
+          {hostPlaysAudio && <TimerSoundToggle />}
           {hostPlaysAudio && <SoundToggle />}
           <button
             className="icon-btn"
