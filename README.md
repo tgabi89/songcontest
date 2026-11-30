@@ -1,4 +1,4 @@
-# 🎵 Song Contest
+# 🎵 Gbor's Song Contest
 
 A multiplayer song recognition party game in the style of SongPop Party. The host puts the game on a TV or laptop.
 Up to **35 players** join from their phones by scanning a **QR code** or typing a **4-letter code**. Everyone hears a
@@ -14,6 +14,19 @@ clip, taps the right answer, and the fastest correct answers win.
 - **Multiple choice** with 4 options. Players guess the song title, the artist, both, or a random mix.
 - **Built for phones:** large tap targets, vibration feedback, the screen stays awake during a game, and players who drop
   off (locked screen, Wi-Fi switch) reconnect automatically and keep their score. The host can refresh too.
+
+## Screenshots
+
+| Host lobby (TV or laptop) | Question on the big screen |
+| --- | --- |
+| ![Host lobby with QR code, game code and setup](docs/screenshots/host-lobby.png) | ![Question with four answer buttons](docs/screenshots/host-question.png) |
+| **Answer reveal** | **Final podium** |
+| ![Reveal with the right answer, answer counts and leaderboard](docs/screenshots/host-reveal.png) | ![Final podium and scores](docs/screenshots/host-final.png) |
+
+<p>
+  <img src="docs/screenshots/phone-question.png" alt="Answer buttons on a phone" width="240" />
+  <img src="docs/screenshots/phone-reveal.png" alt="Result on a phone after the answer is revealed" width="240" />
+</p>
 
 ## Quick start
 

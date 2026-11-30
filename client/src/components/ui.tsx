@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { PlayerPublic, RoundKind } from '../../../shared/types';
 import { audio } from '../lib/audio';
+import { APP_NAME, APP_OWNER, APP_TITLE } from '../lib/brand';
 import { useAudioState, useConnected, useNow } from '../lib/hooks';
 
 export const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -11,14 +12,27 @@ export const KIND_PROMPT: Record<RoundKind, string> = {
   both: 'Which song is it?',
 };
 
+export function NoteIcon({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="12 10 34 40" aria-hidden>
+      <path d="M23 21 L42 15.5 L42 21.5 L23 27 Z" fill="currentColor" />
+      <rect x="21" y="21" width="4" height="22" fill="currentColor" />
+      <rect x="38" y="15.5" width="4" height="23" fill="currentColor" />
+      <ellipse cx="18.5" cy="43" rx="6.5" ry="5" fill="var(--red)" stroke="currentColor" strokeWidth="2.5" />
+      <ellipse cx="35.5" cy="38.5" rx="6.5" ry="5" fill="var(--red)" stroke="currentColor" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
 export function Logo({ small = false }: { small?: boolean }) {
   return (
-    <div className={`logo ${small ? 'logo-small' : ''}`} aria-label="Song Contest">
-      <span className="logo-disc" aria-hidden>
-        <span />
+    <div className={`logo ${small ? 'logo-small' : ''}`} role="img" aria-label={APP_NAME}>
+      <span className="logo-badge" aria-hidden>
+        <NoteIcon />
       </span>
-      <span className="logo-text">
-        Song<b>Contest</b>
+      <span className="logo-words" aria-hidden>
+        <span className="logo-owner">{APP_OWNER}</span>
+        <span className="logo-title">{APP_TITLE}</span>
       </span>
     </div>
   );
@@ -168,7 +182,7 @@ export function Cover({ src, size = 160 }: { src?: string; size?: number }) {
     <img className="cover" src={src} alt="" width={size} height={size} />
   ) : (
     <div className="cover cover-empty" style={{ width: size, height: size }} aria-hidden>
-      🎵
+      <NoteIcon size={size * 0.5} />
     </div>
   );
 }

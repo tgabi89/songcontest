@@ -7,7 +7,7 @@ const provider = config.musicProvider === 'mock' ? new MockProvider() : new Deez
 const { http, stop } = createApp({ provider });
 
 http.listen(config.port, config.host, () => {
-  console.log(`🎵 Song Contest running on http://localhost:${config.port} (music: ${provider.name})`);
+  console.log(`🎵 Gbor's Song Contest running on http://localhost:${config.port} (music: ${provider.name})`);
   for (const ip of lanAddresses()) console.log(`   on your network: http://${ip}:${config.port}`);
 });
 
